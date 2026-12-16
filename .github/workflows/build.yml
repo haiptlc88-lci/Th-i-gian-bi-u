@@ -1,0 +1,28 @@
+name: Build APK
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cài công cụ
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y aapt dalvik-exchange apksigner zipalign android-sdk-platform-23
+          curl -sfLo /tmp/a34.jar https://raw.githubusercontent.com/Sable/android-platforms/master/android-34/android.jar
+      - name: Khóa ký
+        env:
+          KEY_B64: ${{ secrets.KEY_B64 }}
+        run: |
+          if [ -z "$KEY_B64" ]; then echo "Chưa tạo secret KEY_B64"; exit 1; fi
+          echo "$KEY_B64" | base64 -d > key.jks
+      - name: Đóng gói
+        run: |
+          sed -i "s/versionCode=\"[0-9]*\"/versionCode=\"$((100 + GITHUB_RUN_NUMBER))\"/" AndroidManifest.xml
+          PATH=/usr/bin:$PATH bash build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ThoiGianBieu
+          path: ThoiGianBieu.apk
